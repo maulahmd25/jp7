@@ -1,0 +1,1562 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PancaDana Wallet</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" crossorigin="anonymous" referrerpolicy="no-referrer" />
+  <script src="https://cdn.jsdelivr.net/npm/ethers@5.7.2/dist/ethers.umd.min.js"></script>
+
+  <style>
+    :root {
+      --bg: #07111f;
+      --panel: rgba(10, 21, 38, 0.84);
+      --panel-strong: rgba(14, 28, 50, 0.96);
+      --border: rgba(148, 163, 184, 0.16);
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --primary: #4f8cff;
+      --primary-strong: #2f6cff;
+      --success: #27d79d;
+      --danger: #ff6b6b;
+      --warning: #fbbf24;
+      --shadow: 0 24px 60px rgba(2, 8, 23, 0.35);
+    }
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      font-family: 'Plus Jakarta Sans', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    }
+
+    body {
+      min-height: 100vh;
+      color: var(--text);
+      background:
+        radial-gradient(circle at top left, rgba(79, 140, 255, 0.22), transparent 34%),
+        radial-gradient(circle at top right, rgba(39, 215, 157, 0.14), transparent 28%),
+        linear-gradient(180deg, #050b14 0%, var(--bg) 55%, #050b14 100%);
+      padding-bottom: 104px;
+      overflow-x: hidden;
+    }
+
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      background-image: linear-gradient(rgba(255, 255, 255, 0.04) 1px, transparent 1px), linear-gradient(90deg, rgba(255, 255, 255, 0.04) 1px, transparent 1px);
+      background-size: 72px 72px;
+      mask-image: linear-gradient(180deg, rgba(0, 0, 0, 0.55), transparent 90%);
+      opacity: 0.22;
+    }
+
+    button,
+    input {
+      font: inherit;
+    }
+
+    button {
+      border: 0;
+      cursor: pointer;
+    }
+
+    input {
+      width: 100%;
+      border-radius: 16px;
+      border: 1px solid var(--border);
+      background: rgba(8, 15, 28, 0.78);
+      color: var(--text);
+      padding: 14px 16px;
+      outline: none;
+      transition: border-color 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease;
+    }
+
+    input::placeholder {
+      color: #64748b;
+    }
+
+    input:focus {
+      border-color: rgba(79, 140, 255, 0.9);
+      box-shadow: 0 0 0 4px rgba(79, 140, 255, 0.14);
+    }
+
+    .page {
+      display: none;
+    }
+
+    .page.active {
+      display: block;
+    }
+
+    .container {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 20px;
+    }
+
+    .shell {
+      display: grid;
+      gap: 16px;
+    }
+
+    .topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand-mark {
+      width: 48px;
+      height: 48px;
+      border-radius: 16px;
+      display: grid;
+      place-items: center;
+      color: #fff;
+      background: linear-gradient(145deg, rgba(79, 140, 255, 1), rgba(39, 215, 157, 0.95));
+      box-shadow: 0 16px 28px rgba(47, 108, 255, 0.28);
+    }
+
+    .brand-name {
+      font-size: 14px;
+      color: var(--muted);
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      margin-bottom: 4px;
+    }
+
+    .brand-title {
+      font-size: 22px;
+      font-weight: 800;
+      line-height: 1.1;
+    }
+
+    .status-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      border-radius: 999px;
+      padding: 10px 14px;
+      background: rgba(15, 23, 42, 0.78);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      font-size: 13px;
+      white-space: nowrap;
+    }
+
+    .hero {
+      position: relative;
+      overflow: hidden;
+      padding: 24px;
+      border-radius: 28px;
+      background: linear-gradient(145deg, rgba(15, 23, 42, 0.96), rgba(11, 21, 39, 0.88));
+      border: 1px solid rgba(148, 163, 184, 0.16);
+      box-shadow: var(--shadow);
+    }
+
+    .hero::after {
+      content: '';
+      position: absolute;
+      inset: auto -40px -50px auto;
+      width: 180px;
+      height: 180px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(79, 140, 255, 0.32), transparent 70%);
+      filter: blur(8px);
+      pointer-events: none;
+    }
+
+    .hero-head {
+      display: flex;
+      justify-content: space-between;
+      gap: 16px;
+      align-items: flex-start;
+      position: relative;
+      z-index: 1;
+    }
+
+    .hero-copy {
+      max-width: 640px;
+    }
+
+    .hero-kicker {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      color: #bfdbfe;
+      font-size: 13px;
+      padding: 8px 12px;
+      border-radius: 999px;
+      background: rgba(79, 140, 255, 0.14);
+      border: 1px solid rgba(79, 140, 255, 0.18);
+      margin-bottom: 14px;
+    }
+
+    .hero-title {
+      font-size: clamp(28px, 4vw, 42px);
+      font-weight: 800;
+      line-height: 1.06;
+      letter-spacing: -0.04em;
+      margin-bottom: 10px;
+    }
+
+    .hero-subtitle {
+      color: var(--muted);
+      font-size: 15px;
+      line-height: 1.7;
+    }
+
+    .hero-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 18px;
+    }
+
+    .primary-btn,
+    .secondary-btn,
+    .ghost-btn,
+    .action-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      border-radius: 16px;
+      padding: 13px 16px;
+      font-weight: 700;
+      transition: transform 0.2s ease, background 0.2s ease, border-color 0.2s ease, opacity 0.2s ease;
+    }
+
+    .primary-btn {
+      color: #fff;
+      background: linear-gradient(135deg, var(--primary), var(--primary-strong));
+      box-shadow: 0 18px 30px rgba(47, 108, 255, 0.24);
+    }
+
+    .secondary-btn {
+      color: var(--text);
+      background: rgba(15, 23, 42, 0.8);
+      border: 1px solid var(--border);
+    }
+
+    .ghost-btn {
+      color: var(--muted);
+      background: transparent;
+      border: 1px solid var(--border);
+    }
+
+    .primary-btn:hover,
+    .secondary-btn:hover,
+    .ghost-btn:hover,
+    .action-btn:hover,
+    .nav-item:hover {
+      transform: translateY(-1px);
+    }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+      margin-top: 20px;
+      position: relative;
+      z-index: 1;
+    }
+
+    .stat {
+      padding: 16px;
+      border-radius: 20px;
+      background: rgba(8, 15, 28, 0.55);
+      border: 1px solid rgba(148, 163, 184, 0.12);
+    }
+
+    .stat-label {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      color: var(--muted);
+      font-size: 12px;
+      margin-bottom: 8px;
+    }
+
+    .stat-value {
+      font-size: 18px;
+      font-weight: 800;
+      word-break: break-word;
+    }
+
+    .layout-grid {
+      display: grid;
+      grid-template-columns: 1.15fr 0.85fr;
+      gap: 16px;
+    }
+
+    .card {
+      background: var(--panel);
+      border: 1px solid rgba(148, 163, 184, 0.14);
+      border-radius: 24px;
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(18px);
+    }
+
+    .card-inner {
+      padding: 20px;
+    }
+
+    .card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .card-title {
+      font-size: 18px;
+      font-weight: 800;
+    }
+
+    .card-subtitle {
+      color: var(--muted);
+      font-size: 13px;
+      margin-top: 4px;
+      line-height: 1.55;
+    }
+
+    .form-grid {
+      display: grid;
+      gap: 12px;
+    }
+
+    .field {
+      display: grid;
+      gap: 8px;
+    }
+
+    .field label {
+      color: var(--muted);
+      font-size: 13px;
+      font-weight: 600;
+    }
+
+    .inline-actions,
+    .action-grid {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .action-grid .action-btn {
+      flex: 1 1 180px;
+    }
+
+    .action-btn {
+      color: #fff;
+      background: linear-gradient(135deg, rgba(79, 140, 255, 0.95), rgba(47, 108, 255, 1));
+      box-shadow: 0 16px 28px rgba(47, 108, 255, 0.22);
+    }
+
+    .action-btn.secondary {
+      background: rgba(15, 23, 42, 0.88);
+      border: 1px solid rgba(148, 163, 184, 0.14);
+      box-shadow: none;
+    }
+
+    .action-btn.ghost {
+      background: transparent;
+      border: 1px solid rgba(148, 163, 184, 0.14);
+      color: var(--muted);
+      box-shadow: none;
+    }
+
+    .status-box {
+      margin-top: 14px;
+      padding: 14px 16px;
+      border-radius: 18px;
+      background: rgba(8, 15, 28, 0.72);
+      border: 1px solid rgba(148, 163, 184, 0.14);
+      color: var(--muted);
+      line-height: 1.6;
+    }
+
+    .status-box strong {
+      color: var(--text);
+    }
+
+    .status-success {
+      color: #c7f9e8;
+      border-color: rgba(39, 215, 157, 0.28);
+      background: rgba(10, 31, 27, 0.82);
+    }
+
+    .status-warning {
+      color: #fde68a;
+      border-color: rgba(251, 191, 36, 0.28);
+      background: rgba(36, 28, 8, 0.82);
+    }
+
+    .status-error {
+      color: #fecaca;
+      border-color: rgba(255, 107, 107, 0.28);
+      background: rgba(43, 16, 21, 0.82);
+    }
+
+    .history-list {
+      display: grid;
+      gap: 10px;
+    }
+
+    .transaction {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 14px;
+      border-radius: 18px;
+      background: rgba(8, 15, 28, 0.62);
+      border: 1px solid rgba(148, 163, 184, 0.12);
+    }
+
+    .transaction-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .transaction-icon {
+      width: 44px;
+      height: 44px;
+      border-radius: 14px;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+      background: rgba(79, 140, 255, 0.12);
+      color: #bfdbfe;
+    }
+
+    .transaction-title {
+      font-weight: 700;
+      margin-bottom: 4px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .transaction-meta {
+      color: var(--muted);
+      font-size: 12px;
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .amount-positive {
+      color: var(--success);
+      font-weight: 800;
+      white-space: nowrap;
+    }
+
+    .amount-negative {
+      color: var(--danger);
+      font-weight: 800;
+      white-space: nowrap;
+    }
+
+    .empty-state {
+      padding: 18px;
+      border-radius: 18px;
+      text-align: center;
+      color: var(--muted);
+      background: rgba(8, 15, 28, 0.5);
+      border: 1px dashed rgba(148, 163, 184, 0.18);
+    }
+
+    .simple-page {
+      min-height: 68vh;
+      display: grid;
+      place-items: center;
+      font-size: 20px;
+      font-weight: 700;
+      color: var(--muted);
+    }
+
+    .bottom-nav {
+      position: fixed;
+      left: 50%;
+      bottom: 18px;
+      transform: translateX(-50%);
+      width: min(960px, calc(100% - 24px));
+      padding: 10px;
+      border-radius: 22px;
+      background: rgba(8, 15, 28, 0.88);
+      backdrop-filter: blur(20px);
+      border: 1px solid rgba(148, 163, 184, 0.16);
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 8px;
+      box-shadow: var(--shadow);
+      z-index: 20;
+    }
+
+    .nav-item {
+      display: grid;
+      justify-items: center;
+      gap: 6px;
+      padding: 12px 10px;
+      border-radius: 16px;
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 600;
+      transition: background 0.2s ease, transform 0.2s ease, color 0.2s ease;
+    }
+
+    .nav-item i {
+      font-size: 17px;
+    }
+
+    .nav-item.active {
+      color: #fff;
+      background: rgba(79, 140, 255, 0.16);
+    }
+
+    .wallet-address {
+      margin-top: 10px;
+      font-size: 13px;
+      color: #cbd5e1;
+      word-break: break-all;
+      line-height: 1.55;
+    }
+
+    .small-note {
+      font-size: 12px;
+      color: var(--muted);
+      line-height: 1.5;
+    }
+
+    button:disabled {
+      opacity: 0.62;
+      cursor: not-allowed;
+      transform: none !important;
+    }
+
+    @media (max-width: 920px) {
+      .layout-grid,
+      .stats-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .hero-head {
+        flex-direction: column;
+      }
+    }
+
+    @media (max-width: 640px) {
+      .container {
+        padding: 14px;
+      }
+
+      .topbar {
+        align-items: flex-start;
+        flex-direction: column;
+      }
+
+      .card-inner,
+      .hero {
+        padding: 18px;
+      }
+
+      .bottom-nav {
+        width: calc(100% - 16px);
+        left: 8px;
+        transform: none;
+      }
+
+      .nav-item {
+        padding: 10px 8px;
+      }
+    }
+  </style>
+</head>
+<body>
+
+<div id="home" class="page active">
+  <div class="container">
+    <div class="shell">
+      <div class="topbar">
+        <div class="brand">
+          <div class="brand-mark"><i class="fa-solid fa-wallet"></i></div>
+          <div>
+            <div class="brand-name">PancaDana</div>
+            <div class="brand-title">Wallet Dashboard</div>
+          </div>
+        </div>
+        <div class="status-chip" id="connectionStatus">
+          <i class="fa-solid fa-circle-notch"></i>
+          <span>Belum terhubung</span>
+        </div>
+      </div>
+
+      <section class="hero">
+        <div class="hero-head">
+          <div class="hero-copy">
+            <div class="hero-kicker"><i class="fa-solid fa-shield-halved"></i> Smart contract wallet</div>
+            <div class="hero-title">Kelola saldo kontrak dengan tampilan yang lebih bersih dan alur transaksi yang jelas.</div>
+            <div class="hero-subtitle">Hubungkan MetaMask, simpan alamat kontrak PancaDana yang sudah dideploy, lalu lakukan deposit, withdraw, dan lihat riwayat event langsung dari blockchain.</div>
+            <div class="hero-actions">
+              <button class="primary-btn" id="connectButton"><i class="fa-brands fa-ethereum"></i> Connect Wallet</button>
+              <button class="secondary-btn" id="switchWalletButton"><i class="fa-solid fa-right-left"></i> Ganti Wallet</button>
+              <button class="secondary-btn" id="refreshButton"><i class="fa-solid fa-rotate"></i> Refresh</button>
+            </div>
+          </div>
+          <div class="status-chip" id="networkChip">
+            <i class="fa-solid fa-globe"></i>
+            <span>Network belum terbaca</span>
+          </div>
+        </div>
+
+        <div class="stats-grid">
+          <div class="stat">
+            <div class="stat-label"><i class="fa-solid fa-coins"></i> Saldo ledger</div>
+            <div class="stat-value" id="ledgerBalance">0 ETH</div>
+          </div>
+          <div class="stat">
+            <div class="stat-label"><i class="fa-solid fa-wallet"></i> Saldo wallet</div>
+            <div class="stat-value" id="walletBalance">-</div>
+          </div>
+          <div class="stat">
+            <div class="stat-label"><i class="fa-solid fa-building-columns"></i> Saldo kontrak</div>
+            <div class="stat-value" id="contractEthBalance">0 ETH</div>
+          </div>
+        </div>
+      </section>
+
+      <div class="layout-grid">
+        <section class="card">
+          <div class="card-inner">
+            <div class="card-head">
+              <div>
+                <div class="card-title">Kontrak PancaDana</div>
+                <div class="card-subtitle">Alamat kontrak dikunci di aplikasi dan tidak bisa diubah dari UI.</div>
+              </div>
+              <div class="status-chip"><i class="fa-solid fa-shield-halved"></i> Immutable</div>
+            </div>
+
+            <div class="form-grid">
+              <div class="field">
+                <label for="contractAddress">Alamat kontrak tetap</label>
+                <input id="contractAddress" type="text" readonly aria-readonly="true" />
+              </div>
+
+              <div class="inline-actions">
+                <button class="primary-btn" id="copyContractButton"><i class="fa-solid fa-copy"></i> Salin Kontrak</button>
+                <button class="ghost-btn" id="openExplorerButton"><i class="fa-solid fa-arrow-up-right-from-square"></i> Buka Explorer</button>
+              </div>
+
+              <div class="status-box" id="contractStatus">
+                <strong>Status:</strong> kontrak tetap aktif dan tidak bisa diganti.
+              </div>
+
+              <div class="small-note">
+                Kontrak yang dipakai adalah [pancadana.sol](pancadana.sol) pada alamat yang sudah Anda deploy di Remix.
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section class="card">
+          <div class="card-inner">
+            <div class="card-head">
+              <div>
+                <div class="card-title">Aksi Cepat</div>
+                <div class="card-subtitle">Masukkan nominal ETH lalu kirim ke kontrak atau tarik kembali dari saldo yang sudah tersimpan.</div>
+              </div>
+              <div class="status-chip"><i class="fa-solid fa-bolt"></i> On-chain</div>
+            </div>
+
+            <div class="form-grid">
+              <div class="field">
+                <label for="amountInput">Nominal ETH</label>
+                <input id="amountInput" type="number" min="0" step="0.0001" placeholder="0.05" />
+              </div>
+
+              <div class="action-grid">
+                <button class="action-btn" id="depositButton"><i class="fa-solid fa-arrow-down"></i> Deposit</button>
+                <button class="action-btn secondary" id="withdrawButton"><i class="fa-solid fa-arrow-up"></i> Withdraw</button>
+              </div>
+
+              <div class="action-grid">
+                <button class="action-btn ghost" id="reloadHistoryButton"><i class="fa-solid fa-clock-rotate-left"></i> Muat Riwayat</button>
+                <button class="action-btn ghost" id="refreshBalancesButton"><i class="fa-solid fa-rotate"></i> Refresh Saldo</button>
+              </div>
+
+              <div class="status-box" id="actionStatus">
+                Siapkan wallet untuk mulai transaksi.
+              </div>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <section class="card">
+        <div class="card-inner">
+          <div class="card-head">
+            <div>
+              <div class="card-title">Riwayat Transaksi</div>
+              <div class="card-subtitle">Event deposit dan withdraw yang diambil langsung dari smart contract.</div>
+            </div>
+            <button class="secondary-btn" id="viewAllButton"><i class="fa-solid fa-list"></i> Lihat semua</button>
+          </div>
+
+          <div class="history-list" id="transactions">
+            <div class="empty-state">Belum ada aktivitas blockchain yang dimuat.</div>
+          </div>
+        </div>
+      </section>
+    </div>
+  </div>
+</div>
+
+<div id="laporan" class="page">
+  <div class="container">
+    <section class="card">
+      <div class="card-inner">
+        <div class="card-head">
+          <div>
+            <div class="card-title">Laporan Transaksi</div>
+            <div class="card-subtitle">Ringkasan saldo dan aktivitas terbaru dari kontrak PancaDana.</div>
+          </div>
+          <button class="secondary-btn" onclick="refreshDashboard()"><i class="fa-solid fa-rotate"></i> Perbarui</button>
+        </div>
+
+        <div class="stats-grid" style="margin-top: 0;">
+          <div class="stat">
+            <div class="stat-label"><i class="fa-solid fa-circle-dollar-to-slot"></i> Total Deposit</div>
+            <div class="stat-value" id="reportDepositTotal">0 ETH</div>
+          </div>
+          <div class="stat">
+            <div class="stat-label"><i class="fa-solid fa-money-bill-transfer"></i> Total Withdraw</div>
+            <div class="stat-value" id="reportWithdrawTotal">0 ETH</div>
+          </div>
+          <div class="stat">
+            <div class="stat-label"><i class="fa-solid fa-receipt"></i> Jumlah Event</div>
+            <div class="stat-value" id="reportEventCount">0</div>
+          </div>
+        </div>
+
+        <div class="form-grid" style="margin-top: 16px;">
+          <div class="status-box" id="reportStatus">
+            <strong>Laporan:</strong> buka wallet dan muat riwayat untuk melihat rekap transaksi.
+          </div>
+        </div>
+
+        <div class="card-head" style="margin-top: 20px; margin-bottom: 12px;">
+          <div>
+            <div class="card-title">Riwayat Terbaru</div>
+            <div class="card-subtitle">Daftar transaksi yang sama dengan halaman Dompet, ditampilkan ulang di tab Laporan.</div>
+          </div>
+          <button class="secondary-btn" onclick="refreshHistory()"><i class="fa-solid fa-rotate"></i> Muat ulang</button>
+        </div>
+
+        <div class="history-list" id="reportTransactions">
+          <div class="empty-state">Belum ada riwayat yang dimuat.</div>
+        </div>
+      </div>
+    </section>
+  </div>
+</div>
+
+<div id="notifikasi" class="page">
+  <div class="container">
+    <section class="card">
+      <div class="card-inner">
+        <div class="card-head">
+          <div>
+            <div class="card-title">Notifikasi</div>
+            <div class="card-subtitle">Informasi status wallet, kontrak, dan transaksi terbaru.</div>
+          </div>
+          <button class="secondary-btn" onclick="renderNotifications()"><i class="fa-solid fa-rotate"></i> Segarkan</button>
+        </div>
+
+        <div class="history-list" id="notifications">
+          <div class="empty-state">Belum ada notifikasi yang dimuat.</div>
+        </div>
+      </div>
+    </section>
+  </div>
+</div>
+
+<div id="profil" class="page">
+  <div class="container">
+    <section class="card">
+      <div class="card-inner">
+        <div class="card-head">
+          <div>
+            <div class="card-title">Profil Akun</div>
+            <div class="card-subtitle">Detail wallet aktif dan koneksi jaringan.</div>
+          </div>
+          <button class="secondary-btn" onclick="connectWallet()"><i class="fa-brands fa-ethereum"></i> Sambungkan Ulang</button>
+        </div>
+
+        <div class="stats-grid" style="margin-top: 0;">
+          <div class="stat">
+            <div class="stat-label"><i class="fa-solid fa-user"></i> Akun</div>
+            <div class="stat-value" id="profileAccount">Belum terhubung</div>
+          </div>
+          <div class="stat">
+            <div class="stat-label"><i class="fa-solid fa-network-wired"></i> Jaringan</div>
+            <div class="stat-value" id="profileNetwork">Belum terhubung</div>
+          </div>
+          <div class="stat">
+            <div class="stat-label"><i class="fa-solid fa-lock"></i> Status kontrak</div>
+            <div class="stat-value">Tetap</div>
+          </div>
+        </div>
+
+        <div class="form-grid" style="margin-top: 16px;">
+          <div class="action-grid">
+            <button class="action-btn" onclick="copyWalletAddress()"><i class="fa-solid fa-copy"></i> Salin Wallet</button>
+            <button class="action-btn secondary" onclick="copyContractAddress()"><i class="fa-solid fa-copy"></i> Salin Kontrak</button>
+          </div>
+
+          <div class="status-box" id="profileStatus">
+            <strong>Profil:</strong> hubungkan wallet untuk melihat detail akun.
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+</div>
+
+<div class="bottom-nav">
+  <div class="nav-item active" onclick="showPage('home', this)">
+    <i class="fa-solid fa-wallet"></i>
+    <div>Dompet</div>
+  </div>
+
+  <div class="nav-item" onclick="showPage('laporan', this)">
+    <i class="fa-solid fa-chart-column"></i>
+    <div>Laporan</div>
+  </div>
+
+  <div class="nav-item" onclick="showPage('notifikasi', this)">
+    <i class="fa-solid fa-bell"></i>
+    <div>Notifikasi</div>
+  </div>
+
+  <div class="nav-item" onclick="showPage('profil', this)">
+    <i class="fa-solid fa-user"></i>
+    <div>Profil</div>
+  </div>
+</div>
+
+<script>
+  let provider = null;
+  let signer = null;
+  let contract = null;
+  let currentAccount = '';
+  let currentNetwork = 'Belum terhubung';
+  let contractDeployed = false;
+  let lastHistoryItems = [];
+
+  const CONTRACT_ADDRESS = '0x0FaECF2936EEB35E805D628a7cf4A1C60Cc3C885';
+  const EXPLORER_BASE = 'https://sepolia.etherscan.io/address/';
+
+  const contractABI = [
+    'function deposit() payable',
+    'function withdraw(uint256 amount) external',
+    'function getBalance(address user) external view returns (uint256)',
+    'event Deposit(address indexed user, uint256 amount)',
+    'event Withdraw(address indexed user, uint256 amount)'
+  ];
+
+  const ui = {
+    connectButton: document.getElementById('connectButton'),
+    switchWalletButton: document.getElementById('switchWalletButton'),
+    refreshButton: document.getElementById('refreshButton'),
+    depositButton: document.getElementById('depositButton'),
+    withdrawButton: document.getElementById('withdrawButton'),
+    copyAddressButton: document.getElementById('copyAddressButton'),
+    reloadHistoryButton: document.getElementById('reloadHistoryButton'),
+    viewAllButton: document.getElementById('viewAllButton'),
+    copyContractButton: document.getElementById('copyContractButton'),
+    openExplorerButton: document.getElementById('openExplorerButton'),
+    refreshBalancesButton: document.getElementById('refreshBalancesButton'),
+    contractAddressInput: document.getElementById('contractAddress'),
+    amountInput: document.getElementById('amountInput'),
+    connectionStatus: document.getElementById('connectionStatus'),
+    networkChip: document.getElementById('networkChip'),
+    contractStatus: document.getElementById('contractStatus'),
+    actionStatus: document.getElementById('actionStatus'),
+    reportStatus: document.getElementById('reportStatus'),
+    profileStatus: document.getElementById('profileStatus'),
+    ledgerBalance: document.getElementById('ledgerBalance'),
+    walletBalance: document.getElementById('walletBalance'),
+    contractEthBalance: document.getElementById('contractEthBalance'),
+    transactions: document.getElementById('transactions'),
+    reportTransactions: document.getElementById('reportTransactions'),
+    reportDepositTotal: document.getElementById('reportDepositTotal'),
+    reportWithdrawTotal: document.getElementById('reportWithdrawTotal'),
+    reportEventCount: document.getElementById('reportEventCount'),
+    notifications: document.getElementById('notifications'),
+    profileAccount: document.getElementById('profileAccount'),
+    profileNetwork: document.getElementById('profileNetwork')
+  };
+
+  ui.contractAddressInput.value = CONTRACT_ADDRESS;
+
+  function showPage(pageId, el) {
+    document.querySelectorAll('.page').forEach((page) => page.classList.remove('active'));
+    document.getElementById(pageId).classList.add('active');
+
+    document.querySelectorAll('.nav-item').forEach((nav) => nav.classList.remove('active'));
+    el.classList.add('active');
+
+    if (pageId === 'laporan') {
+      renderReport();
+    }
+
+    if (pageId === 'notifikasi') {
+      renderNotifications();
+    }
+
+    if (pageId === 'profil') {
+      renderProfile();
+    }
+  }
+
+  function setStatus(target, message, tone = '') {
+    target.className = tone ? 'status-box ' + tone : 'status-box';
+    target.innerHTML = message;
+  }
+
+  function setChip(element, message, iconClass) {
+    element.innerHTML = `<i class="${iconClass}"></i><span>${message}</span>`;
+  }
+
+  function setDisabled(element, disabled) {
+    if (element) {
+      element.disabled = disabled;
+    }
+  }
+
+  function shortAddress(value) {
+    if (!value) return '-';
+    return value.slice(0, 6) + '...' + value.slice(-4);
+  }
+
+  function formatEth(value, digits = 4) {
+    return Number.parseFloat(ethers.utils.formatEther(value)).toLocaleString('en-US', {
+      minimumFractionDigits: digits,
+      maximumFractionDigits: digits
+    }) + ' ETH';
+  }
+
+  function getContractAddress() {
+    return CONTRACT_ADDRESS;
+  }
+
+  function buildContract() {
+    if (!ethers.utils.isAddress(CONTRACT_ADDRESS) || !signer) {
+      contract = null;
+      return false;
+    }
+
+    contract = new ethers.Contract(CONTRACT_ADDRESS, contractABI, signer);
+    return true;
+  }
+
+  function syncButtons() {
+    const ready = Boolean(currentAccount && contract && contractDeployed);
+    setDisabled(ui.depositButton, !ready);
+    setDisabled(ui.withdrawButton, !ready);
+    setDisabled(ui.reloadHistoryButton, !ready);
+    setDisabled(ui.copyAddressButton, !currentAccount);
+    setDisabled(ui.refreshButton, !currentAccount);
+    setDisabled(ui.copyContractButton, false);
+    setDisabled(ui.openExplorerButton, false);
+    setDisabled(ui.refreshBalancesButton, !currentAccount);
+    setDisabled(ui.switchWalletButton, !window.ethereum);
+  }
+
+  async function syncWalletState() {
+    if (!provider) {
+      await ensureProvider();
+    }
+
+    if (!provider) {
+      return false;
+    }
+
+    const accounts = await provider.listAccounts();
+
+    if (!accounts.length) {
+      currentAccount = '';
+      signer = null;
+      contract = null;
+      contractDeployed = false;
+      setChip(ui.connectionStatus, 'Wallet belum terhubung', 'fa-solid fa-circle-notch');
+      setStatus(ui.actionStatus, '<strong>Wallet belum terhubung.</strong> Klik Connect Wallet atau Ganti Wallet.', 'status-warning');
+      syncButtons();
+      renderProfile();
+      await updateBalances();
+      renderNotifications();
+      return false;
+    }
+
+    signer = provider.getSigner();
+    currentAccount = accounts[0];
+
+    const network = await provider.getNetwork();
+    currentNetwork = network.name === 'homestead' ? 'Ethereum Mainnet' : (network.name || 'Chain ' + network.chainId);
+
+    setChip(ui.connectionStatus, 'Wallet terhubung', 'fa-solid fa-circle-check');
+    setChip(ui.networkChip, currentNetwork + ' (Chain ' + network.chainId + ')', 'fa-solid fa-globe');
+
+    await attachContract();
+    syncButtons();
+    renderProfile();
+    await updateBalances();
+    return true;
+  }
+
+  async function connectWallet() {
+    if (!window.ethereum) {
+      setStatus(ui.actionStatus, '<strong>MetaMask tidak ditemukan.</strong> Pasang ekstensi wallet terlebih dahulu.', 'status-error');
+      return;
+    }
+
+    provider = new ethers.providers.Web3Provider(window.ethereum, 'any');
+
+    try {
+      setStatus(ui.actionStatus, '<strong>Menghubungkan wallet...</strong> Silakan pilih akun di MetaMask.', 'status-warning');
+      await provider.send('eth_requestAccounts', []);
+
+      if (window.ethereum && !window.ethereum.__pancadanaBound) {
+        window.ethereum.__pancadanaBound = true;
+        window.ethereum.on('accountsChanged', handleAccountsChanged);
+        window.ethereum.on('chainChanged', handleChainChanged);
+      }
+
+      await syncWalletState();
+      setStatus(ui.actionStatus, '<strong>Wallet terhubung.</strong> Saldo dan kontrak sedang dimuat.', 'status-success');
+      await refreshDashboard();
+    } catch (error) {
+      setStatus(ui.actionStatus, '<strong>Gagal menghubungkan wallet:</strong> ' + (error.reason || error.message || 'unknown error'), 'status-error');
+    }
+  }
+
+  async function switchWallet() {
+    if (!window.ethereum) {
+      setStatus(ui.actionStatus, '<strong>MetaMask tidak ditemukan.</strong> Pasang ekstensi wallet terlebih dahulu.', 'status-error');
+      return;
+    }
+
+    provider = new ethers.providers.Web3Provider(window.ethereum, 'any');
+
+    try {
+      setStatus(ui.actionStatus, '<strong>Membuka pemilihan wallet...</strong> Pilih akun lain di MetaMask.', 'status-warning');
+
+      try {
+        await window.ethereum.request({
+          method: 'wallet_requestPermissions',
+          params: [{ eth_accounts: {} }]
+        });
+      } catch (permissionError) {
+        await window.ethereum.request({ method: 'eth_requestAccounts' });
+      }
+
+      await syncWalletState();
+      setStatus(ui.actionStatus, '<strong>Wallet berhasil diganti.</strong> Saldo dan status diperbarui.', 'status-success');
+      await refreshDashboard();
+    } catch (error) {
+      setStatus(ui.actionStatus, '<strong>Gagal mengganti wallet:</strong> ' + (error.reason || error.message || 'unknown error'), 'status-error');
+    }
+  }
+
+  async function ensureProvider() {
+    if (provider) return provider;
+    if (!window.ethereum) return null;
+    provider = new ethers.providers.Web3Provider(window.ethereum, 'any');
+    return provider;
+  }
+
+  async function attachContract() {
+    if (!ethers.utils.isAddress(CONTRACT_ADDRESS)) {
+      contract = null;
+      contractDeployed = false;
+      setStatus(ui.contractStatus, '<strong>Error:</strong> alamat kontrak tidak valid.', 'status-error');
+      syncButtons();
+      return false;
+    }
+
+    if (!provider) {
+      contract = null;
+      contractDeployed = false;
+      return false;
+    }
+
+    const code = await provider.getCode(CONTRACT_ADDRESS);
+
+    if (!code || code === '0x') {
+      contract = null;
+      contractDeployed = false;
+      setStatus(ui.contractStatus, '<strong>Error:</strong> kontrak tidak ditemukan di jaringan aktif. Pastikan MetaMask berada di chain yang sama dengan deploy Remix.', 'status-error');
+      setStatus(ui.actionStatus, '<strong>Kontrak belum terdeteksi.</strong> Transaksi tidak bisa dijalankan sebelum chain-nya sama.', 'status-error');
+      syncButtons();
+      return false;
+    }
+
+    contractDeployed = true;
+
+    if (!signer) {
+      setStatus(ui.contractStatus, '<strong>Status:</strong> kontrak tetap aktif. Hubungkan wallet untuk mulai transaksi.', 'status-warning');
+      return true;
+    }
+
+    buildContract();
+    setStatus(ui.contractStatus, '<strong>Status:</strong> kontrak aktif di ' + shortAddress(CONTRACT_ADDRESS) + '.', 'status-success');
+    syncButtons();
+    return true;
+  }
+
+  async function updateBalances() {
+    if (!provider || !currentAccount) {
+      ui.walletBalance.textContent = '-';
+      ui.contractEthBalance.textContent = '0 ETH';
+      ui.ledgerBalance.textContent = '0 ETH';
+      return;
+    }
+
+    const walletNative = await provider.getBalance(currentAccount);
+    ui.walletBalance.textContent = formatEth(walletNative);
+
+    if (contract && contractDeployed) {
+      const ledgerBalance = await contract.getBalance(currentAccount);
+      ui.ledgerBalance.textContent = formatEth(ledgerBalance);
+
+      const contractBalance = await provider.getBalance(contract.address);
+      ui.contractEthBalance.textContent = formatEth(contractBalance);
+      return;
+    }
+
+    ui.ledgerBalance.textContent = 'Kontrak belum aktif';
+    ui.contractEthBalance.textContent = 'Kontrak belum aktif';
+  }
+
+  function renderTransactionList(container, items, emptyText) {
+    if (!items.length) {
+      container.innerHTML = '<div class="empty-state">' + emptyText + '</div>';
+      return;
+    }
+
+    container.innerHTML = items.map((item) => {
+      const iconClass = item.type === 'deposit' ? 'fa-arrow-down' : 'fa-arrow-up';
+      const amountClass = item.type === 'deposit' ? 'amount-positive' : 'amount-negative';
+      const prefix = item.type === 'deposit' ? '+' : '-';
+
+      return `
+        <div class="transaction">
+          <div class="transaction-left">
+            <div class="transaction-icon"><i class="fa-solid ${iconClass}"></i></div>
+            <div>
+              <div class="transaction-title">${item.type === 'deposit' ? 'Deposit ke Kontrak' : 'Withdraw dari Kontrak'}</div>
+              <div class="transaction-meta">
+                <span>${item.timeLabel}</span>
+                <span>${shortAddress(item.hash)}</span>
+              </div>
+            </div>
+          </div>
+          <div class="${amountClass}">${prefix} ${item.amount} ETH</div>
+        </div>
+      `;
+    }).join('');
+  }
+
+  function renderTransactions(items) {
+    renderTransactionList(ui.transactions, items, 'Belum ada aktivitas blockchain yang dimuat.');
+  }
+
+  async function refreshHistory() {
+    if (!provider || !contract || !currentAccount || !contractDeployed) {
+      renderTransactions([]);
+      return;
+    }
+
+    const latestBlock = await provider.getBlockNumber();
+    const fromBlock = Math.max(0, latestBlock - 5000);
+
+    const [deposits, withdrawals] = await Promise.all([
+      contract.queryFilter(contract.filters.Deposit(currentAccount), fromBlock, 'latest'),
+      contract.queryFilter(contract.filters.Withdraw(currentAccount), fromBlock, 'latest')
+    ]);
+
+    const merged = [
+      ...deposits.map((event) => ({ type: 'deposit', event })),
+      ...withdrawals.map((event) => ({ type: 'withdraw', event }))
+    ].sort((a, b) => {
+      if (a.event.blockNumber !== b.event.blockNumber) {
+        return b.event.blockNumber - a.event.blockNumber;
+      }
+
+      return b.event.logIndex - a.event.logIndex;
+    }).slice(0, 8);
+
+    const items = await Promise.all(merged.map(async ({ type, event }) => {
+      const block = await provider.getBlock(event.blockNumber);
+      const timestamp = block ? block.timestamp * 1000 : Date.now();
+      const rawAmount = event.args.amount || event.args[1];
+
+      return {
+        type,
+        hash: event.transactionHash,
+        amount: Number.parseFloat(ethers.utils.formatEther(rawAmount)).toFixed(4),
+        timeLabel: new Intl.DateTimeFormat('id-ID', {
+          day: '2-digit',
+          month: 'short',
+          year: 'numeric',
+          hour: '2-digit',
+          minute: '2-digit'
+        }).format(new Date(timestamp))
+      };
+    }));
+
+    lastHistoryItems = items;
+
+    renderTransactions(items);
+    renderReport(items);
+    renderNotifications(items);
+  }
+
+  function renderReport(items = lastHistoryItems) {
+    const depositTotal = items
+      .filter((item) => item.type === 'deposit')
+      .reduce((sum, item) => sum + Number(item.amount), 0);
+
+    const withdrawTotal = items
+      .filter((item) => item.type === 'withdraw')
+      .reduce((sum, item) => sum + Number(item.amount), 0);
+
+    ui.reportDepositTotal.textContent = depositTotal.toFixed(4) + ' ETH';
+    ui.reportWithdrawTotal.textContent = withdrawTotal.toFixed(4) + ' ETH';
+    ui.reportEventCount.textContent = String(items.length);
+
+    if (ui.reportTransactions) {
+      renderTransactionList(ui.reportTransactions, items, 'Belum ada riwayat yang dimuat.');
+    }
+
+    if (items.length) {
+      setStatus(ui.reportStatus, '<strong>Laporan siap.</strong> Data dihitung dari event terbaru yang berhasil dimuat.', 'status-success');
+    }
+  }
+
+  function renderNotifications(items = []) {
+    if (!ui.notifications) return;
+
+    const notifications = [];
+
+    if (currentAccount) {
+      notifications.push({
+        icon: 'fa-circle-check',
+        title: 'Wallet aktif',
+        text: 'Akun terhubung: ' + shortAddress(currentAccount),
+        tone: 'status-success'
+      });
+    } else {
+      notifications.push({
+        icon: 'fa-triangle-exclamation',
+        title: 'Wallet belum terhubung',
+        text: 'Klik Connect Wallet untuk memulai transaksi.',
+        tone: 'status-warning'
+      });
+    }
+
+    notifications.push({
+      icon: 'fa-shield-halved',
+      title: 'Kontrak terkunci',
+      text: 'Alamat kontrak tidak bisa diubah dari UI dan selalu memakai deploy Anda.',
+      tone: 'status-success'
+    });
+
+    if (!contractDeployed) {
+      notifications.unshift({
+        icon: 'fa-triangle-exclamation',
+        title: 'Jaringan belum cocok',
+        text: 'Kontrak tidak ditemukan di chain aktif. Ganti network MetaMask ke network tempat deploy Remix.',
+        tone: 'status-error'
+      });
+    }
+
+    if (items.length) {
+      const latest = items[0];
+      notifications.unshift({
+        icon: latest.type === 'deposit' ? 'fa-arrow-down' : 'fa-arrow-up',
+        title: latest.type === 'deposit' ? 'Deposit terbaru' : 'Withdraw terbaru',
+        text: latest.timeLabel + ' - ' + latest.amount + ' ETH',
+        tone: latest.type === 'deposit' ? 'status-success' : 'status-warning'
+      });
+    }
+
+    ui.notifications.innerHTML = notifications.map((item) => `
+      <div class="status-box ${item.tone}">
+        <strong><i class="fa-solid ${item.icon}"></i> ${item.title}</strong><br />
+        ${item.text}
+      </div>
+    `).join('');
+  }
+
+  function renderProfile() {
+    ui.profileAccount.textContent = currentAccount ? shortAddress(currentAccount) : 'Belum terhubung';
+    ui.profileNetwork.textContent = currentNetwork || 'Belum terhubung';
+
+    if (currentAccount && contractDeployed) {
+      setStatus(ui.profileStatus, '<strong>Profil siap.</strong> Wallet terhubung dan kontrak terdeteksi di jaringan aktif.', 'status-success');
+      return;
+    }
+
+    if (currentAccount && !contractDeployed) {
+      setStatus(ui.profileStatus, '<strong>Profil aktif,</strong> tetapi kontrak belum terdeteksi di jaringan MetaMask saat ini.', 'status-warning');
+      return;
+    }
+
+    setStatus(ui.profileStatus, '<strong>Profil:</strong> hubungkan wallet untuk melihat detail akun.', 'status-warning');
+  }
+
+  async function refreshDashboard() {
+    try {
+      await syncWalletState();
+      await attachContract();
+      await updateBalances();
+      await refreshHistory();
+      renderProfile();
+      syncButtons();
+    } catch (error) {
+      setStatus(ui.actionStatus, '<strong>Gagal memuat data:</strong> ' + (error.reason || error.message || 'unknown error'), 'status-error');
+    }
+  }
+
+  async function saveContractAddress() {
+    await copyContractAddress();
+  }
+
+  async function clearContractAddress() {
+    await copyContractAddress();
+  }
+
+  async function depositFunds() {
+    if (!contract || !contractDeployed) {
+      setStatus(ui.actionStatus, '<strong>Kontrak belum siap.</strong> Pastikan MetaMask berada di jaringan yang sama dengan deploy Remix.', 'status-warning');
+      return;
+    }
+
+    const amount = ui.amountInput.value.trim();
+    if (!amount || Number(amount) <= 0) {
+      setStatus(ui.actionStatus, '<strong>Nominal tidak valid.</strong> Masukkan jumlah ETH yang lebih besar dari 0.', 'status-warning');
+      return;
+    }
+
+    try {
+      ui.depositButton.disabled = true;
+      ui.withdrawButton.disabled = true;
+      setStatus(ui.actionStatus, '<strong>Mengirim deposit...</strong> Tunggu konfirmasi wallet.', 'status-warning');
+
+      const tx = await contract.deposit({ value: ethers.utils.parseEther(amount) });
+      setStatus(ui.actionStatus, '<strong>Transaksi terkirim.</strong> Menunggu konfirmasi blockchain...', 'status-warning');
+      await tx.wait();
+
+      ui.amountInput.value = '';
+      setStatus(ui.actionStatus, '<strong>Deposit berhasil.</strong> Data saldo sudah diperbarui.', 'status-success');
+      await refreshDashboard();
+    } catch (error) {
+      setStatus(ui.actionStatus, '<strong>Deposit gagal:</strong> ' + (error.reason || error.message || 'unknown error'), 'status-error');
+    } finally {
+      syncButtons();
+    }
+  }
+
+  async function withdrawFunds() {
+    if (!contract || !contractDeployed) {
+      setStatus(ui.actionStatus, '<strong>Kontrak belum siap.</strong> Pastikan MetaMask berada di jaringan yang sama dengan deploy Remix.', 'status-warning');
+      return;
+    }
+
+    const amount = ui.amountInput.value.trim();
+    if (!amount || Number(amount) <= 0) {
+      setStatus(ui.actionStatus, '<strong>Nominal tidak valid.</strong> Masukkan jumlah ETH yang lebih besar dari 0.', 'status-warning');
+      return;
+    }
+
+    try {
+      ui.depositButton.disabled = true;
+      ui.withdrawButton.disabled = true;
+      setStatus(ui.actionStatus, '<strong>Mengirim withdraw...</strong> Tunggu konfirmasi wallet.', 'status-warning');
+
+      const tx = await contract.withdraw(ethers.utils.parseEther(amount));
+      setStatus(ui.actionStatus, '<strong>Transaksi terkirim.</strong> Menunggu konfirmasi blockchain...', 'status-warning');
+      await tx.wait();
+
+      ui.amountInput.value = '';
+      setStatus(ui.actionStatus, '<strong>Withdraw berhasil.</strong> Data saldo sudah diperbarui.', 'status-success');
+      await refreshDashboard();
+    } catch (error) {
+      setStatus(ui.actionStatus, '<strong>Withdraw gagal:</strong> ' + (error.reason || error.message || 'unknown error'), 'status-error');
+    } finally {
+      syncButtons();
+    }
+  }
+
+  async function copyWalletAddress() {
+    if (!currentAccount) {
+      setStatus(ui.actionStatus, '<strong>Wallet belum terhubung.</strong> Hubungkan wallet terlebih dahulu.', 'status-warning');
+      return;
+    }
+
+    try {
+      await navigator.clipboard.writeText(currentAccount);
+      setStatus(ui.actionStatus, '<strong>Alamat wallet disalin.</strong>', 'status-success');
+    } catch (error) {
+      setStatus(ui.actionStatus, '<strong>Gagal menyalin alamat.</strong> Browser tidak mengizinkan clipboard.', 'status-error');
+    }
+  }
+
+  async function copyContractAddress() {
+    try {
+      await navigator.clipboard.writeText(CONTRACT_ADDRESS);
+      setStatus(ui.contractStatus, '<strong>Alamat kontrak disalin.</strong> ' + shortAddress(CONTRACT_ADDRESS), 'status-success');
+    } catch (error) {
+      setStatus(ui.contractStatus, '<strong>Gagal menyalin kontrak.</strong> Browser tidak mengizinkan clipboard.', 'status-error');
+    }
+  }
+
+  function openExplorer() {
+    window.open(EXPLORER_BASE + CONTRACT_ADDRESS, '_blank', 'noopener,noreferrer');
+  }
+
+  async function refreshOnly() {
+    await refreshDashboard();
+  }
+
+  function bindEvents() {
+    ui.connectButton.addEventListener('click', connectWallet);
+    ui.switchWalletButton.addEventListener('click', switchWallet);
+    ui.refreshButton.addEventListener('click', refreshOnly);
+    ui.depositButton.addEventListener('click', depositFunds);
+    ui.withdrawButton.addEventListener('click', withdrawFunds);
+    ui.copyAddressButton.addEventListener('click', copyWalletAddress);
+    ui.reloadHistoryButton.addEventListener('click', refreshHistory);
+    ui.viewAllButton.addEventListener('click', refreshHistory);
+    ui.copyContractButton.addEventListener('click', copyContractAddress);
+    ui.openExplorerButton.addEventListener('click', openExplorer);
+    ui.refreshBalancesButton.addEventListener('click', updateBalances);
+  }
+
+  async function init() {
+    bindEvents();
+
+    setChip(ui.connectionStatus, 'Belum terhubung', 'fa-solid fa-circle-notch');
+    setChip(ui.networkChip, 'Network belum terbaca', 'fa-solid fa-globe');
+    setStatus(ui.contractStatus, '<strong>Status:</strong> kontrak tetap aktif dan tidak bisa diubah dari UI.', 'status-warning');
+    setStatus(ui.actionStatus, '<strong>Status awal:</strong> hubungkan wallet untuk membaca saldo dan transaksi.', 'status-warning');
+
+    syncButtons();
+    renderTransactions([]);
+    renderNotifications([]);
+    renderReport([]);
+    if (ui.reportTransactions) {
+      renderTransactionList(ui.reportTransactions, [], 'Belum ada riwayat yang dimuat.');
+    }
+    renderProfile();
+
+    if (window.ethereum) {
+      await ensureProvider();
+      try {
+        await syncWalletState();
+        if (currentAccount) {
+          setStatus(ui.actionStatus, '<strong>Wallet siap.</strong> Saldo dan kontrak akan dimuat otomatis.', 'status-success');
+          await refreshDashboard();
+        }
+      } catch (error) {
+        setStatus(ui.actionStatus, '<strong>Inisialisasi wallet gagal:</strong> ' + (error.reason || error.message || 'unknown error'), 'status-error');
+      }
+    } else {
+      setChip(ui.connectionStatus, 'MetaMask belum terpasang', 'fa-solid fa-triangle-exclamation');
+      setStatus(ui.actionStatus, '<strong>MetaMask belum tersedia.</strong> Pasang ekstensi wallet agar transaksi dapat dijalankan.', 'status-error');
+      renderProfile();
+    }
+
+    if (window.ethereum && !window.ethereum.__pancadanaBound) {
+      window.ethereum.__pancadanaBound = true;
+      window.ethereum.on('accountsChanged', handleAccountsChanged);
+      window.ethereum.on('chainChanged', handleChainChanged);
+    }
+
+    await refreshDashboard();
+  }
+
+  async function handleAccountsChanged(accounts) {
+    if (!accounts || !accounts.length) {
+      currentAccount = '';
+      signer = null;
+      contract = null;
+      contractDeployed = false;
+      setChip(ui.connectionStatus, 'Wallet terputus', 'fa-solid fa-circle-notch');
+      setStatus(ui.actionStatus, '<strong>Wallet terputus.</strong> Klik Connect Wallet atau Ganti Wallet untuk menyambung lagi.', 'status-warning');
+      syncButtons();
+      renderProfile();
+      await updateBalances();
+      renderNotifications();
+      return;
+    }
+
+    currentAccount = accounts[0];
+    signer = provider ? provider.getSigner() : null;
+    setStatus(ui.actionStatus, '<strong>Akun wallet berubah.</strong> Menyegarkan saldo dan kontrak.', 'status-warning');
+    await refreshDashboard();
+  }
+
+  async function handleConnectClick() {
+    await connectWallet();
+  }
+
+  async function handleChainChanged() {
+    setStatus(ui.actionStatus, '<strong>Jaringan berubah.</strong> Memuat ulang status kontrak dan saldo.', 'status-warning');
+    await refreshDashboard();
+  }
+
+  async function updateBalance(address) {
+    if (!contract) return;
+    const balance = await contract.getBalance(address);
+    ui.ledgerBalance.textContent = formatEth(balance);
+  }
+
+  async function topUp() {
+    await depositFunds();
+  }
+
+  async function sendMoney() {
+    await withdrawFunds();
+  }
+
+  async function requestMoney() {
+    setStatus(ui.actionStatus, '<strong>Fitur request.</strong> Bisa dikembangkan menjadi QR invoice atau payment link.', 'status-warning');
+  }
+
+  init();
+</script>
+
+</body>
+</html>
+
+
+
